@@ -68,7 +68,10 @@ jobs:
           name: helloworld-${{ matrix.os }}
           path: |
             build/helloworld_cli
+            build/helloworld_cli.exe
+            build/Release/helloworld_cli
             build/Release/helloworld_cli.exe
+          if-no-files-found: error
 
   release:
     name: Create Release
@@ -98,6 +101,9 @@ jobs:
           name: helloworld-macos-latest
           path: artifacts/macos
 
+      - name: Show downloaded files
+        run: find artifacts -type f -ls
+
       - name: Create/Update Release
         uses: softprops/action-gh-release@v2
         with:
@@ -106,7 +112,12 @@ jobs:
           generate_release_notes: true
           files: |
             artifacts/linux/helloworld_cli
+            artifacts/linux/helloworld_cli.exe
+            artifacts/windows/helloworld_cli
             artifacts/windows/helloworld_cli.exe
+            artifacts/windows/Release/helloworld_cli
+            artifacts/windows/Release/helloworld_cli.exe
             artifacts/macos/helloworld_cli
+            artifacts/macos/helloworld_cli.exe
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
