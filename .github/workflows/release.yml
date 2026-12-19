@@ -62,15 +62,23 @@ jobs:
             ./build/helloworld_cli
           fi
 
+      - name: Rename artifacts for release
+        shell: bash
+        run: |
+          mkdir -p dist
+          if [ "${{ runner.os }}" = "Windows" ]; then
+            cp build/Release/helloworld_cli.exe dist/helloworld_cli-windows.exe
+          elif [ "${{ runner.os }}" = "macOS" ]; then
+            cp build/helloworld_cli dist/helloworld_cli-macos
+          else
+            cp build/helloworld_cli dist/helloworld_cli-linux
+          fi
+
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
           name: helloworld-${{ matrix.os }}
-          path: |
-            build/helloworld_cli
-            build/helloworld_cli.exe
-            build/Release/helloworld_cli
-            build/Release/helloworld_cli.exe
+          path: dist/*
           if-no-files-found: error
 
   release:
@@ -111,13 +119,8 @@ jobs:
           name: Release v1.0.${{ github.run_number }}
           generate_release_notes: true
           files: |
-            artifacts/linux/helloworld_cli
-            artifacts/linux/helloworld_cli.exe
-            artifacts/windows/helloworld_cli
-            artifacts/windows/helloworld_cli.exe
-            artifacts/windows/Release/helloworld_cli
-            artifacts/windows/Release/helloworld_cli.exe
-            artifacts/macos/helloworld_cli
-            artifacts/macos/helloworld_cli.exe
+            artifacts/linux/helloworld_cli-linux
+            artifacts/windows/helloworld_cli-windows.exe
+            artifacts/macos/helloworld_cli-macos
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
