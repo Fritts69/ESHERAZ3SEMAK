@@ -3,8 +3,9 @@ name: 'C++ CI'
 on:
   push:
     branches:
-      - main
+      - Lab1
       - feature/github_actions
+  workflow_dispatch:
 
 permissions: write-all
 
@@ -15,13 +16,25 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: [ubuntu-latest, windows-latest, macos-latest]
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
           submodules: true
+
+      - name: Install Boost (Ubuntu)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libboost-test-dev
+
+      - name: Install Boost (macOS)
+        if: runner.os == 'macOS'
+        run: brew install boost
+
+      - name: Install Boost (Windows)
+        if: runner.os == 'Windows'
+        run: choco install boost-msvc-14.3 -y --no-progress
 
       - name: Configure CMake
         run: cmake -S . -B build -DPATCH_VERSION=${{ github.run_number }} -DCMAKE_BUILD_TYPE=Release
@@ -31,3 +44,61 @@ jobs:
 
       - name: Run tests
         run: ctest --test-dir build --output-on-failure -C Release
+
+      - name: Run program
+        shell: bash
+        run: |
+          if [ "${{ runner.os }}" = "Windows" ]; then
+            ./build/Release/helloworld_cli.exe
+          else
+            ./build/helloworld_cli
+          fi
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: helloworld-${{ matrix.os }}
+          path: |
+            build/helloworld_cli
+            build/Release/helloworld_cli.exe
+
+  release:
+    name: Create Release
+    needs: build
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push' && github.ref == 'refs/heads/Lab1'
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download Linux artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: helloworld-ubuntu-latest
+          path: artifacts/linux
+
+      - name: Download Windows artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: helloworld-windows-latest
+          path: artifacts/windows
+
+      - name: Download macOS artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: helloworld-macos-latest
+          path: artifacts/macos
+
+      - name: Create/Update Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: Release v1.0.${{ github.run_number }}
+          generate_release_notes: true
+          files: |
+            artifacts/linux/helloworld_cli
+            artifacts/windows/helloworld_cli.exe
+            artifacts/macos/helloworld_cli
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

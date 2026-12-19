@@ -7,6 +7,8 @@ project(helloworld VERSION ${PROJECT_VERSION})
 
 configure_file(version.h.in version.h)
 
+find_package(Boost REQUIRED COMPONENTS unit_test_framework)
+
 add_executable(helloworld_cli main.cpp)
 add_library(helloworld lib.cpp)
 add_executable(test_version test_version.cpp)
@@ -26,6 +28,7 @@ target_link_libraries(helloworld_cli PRIVATE
 
 target_link_libraries(test_version PRIVATE
     helloworld
+    Boost::unit_test_framework
 )
 
 if (MSVC)
@@ -39,15 +42,6 @@ else ()
 endif()
 
 install(TARGETS helloworld_cli RUNTIME DESTINATION bin)
-
-if(UNIX)
-    set(CPACK_GENERATOR DEB)
-    set(CPACK_PACKAGE_VERSION_MAJOR "${PROJECT_VERSION_MAJOR}")
-    set(CPACK_PACKAGE_VERSION_MINOR "${PROJECT_VERSION_MINOR}")
-    set(CPACK_PACKAGE_VERSION_PATCH "${PROJECT_VERSION_PATCH}")
-    set(CPACK_PACKAGE_CONTACT example@example.com)
-    include(CPack)
-endif()
 
 enable_testing()
 add_test(NAME test_version COMMAND test_version)
